@@ -1,0 +1,48 @@
+version: '3.9'
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: nexxflow-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: nexxflow_crm
+    networks:
+      - nexxflow-net
+
+  backend:
+    build: ./backend
+    container_name: nexxflow-backend
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    env_file:
+      - ./backend/.env
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/nexxflow_crm
+      - NODE_ENV=production
+      - PORT=5000
+    ports:
+      - "5000:5000"
+    networks:
+      - nexxflow-net
+
+  frontend:
+    build: ./frontend
+    container_name: nexxflow-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - nexxflow-net
+
+volumes:
+  mongo_data:
+
+networks:
+  nexxflow-net:
+    driver: bridge
